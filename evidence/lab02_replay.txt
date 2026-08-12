@@ -1,0 +1,23 @@
+LAB 02 FIXED REPLAY EVIDENCE
+
+Command or script: python3 generate_replay.py (threads state = initial_state(seed=101) through step(state, controls, dt) for a fixed sequence, twice independently, and compares World.snapshot())
+
+Seed: 101
+
+Input sequence:
+  1. InputState(right=True)
+  2. InputState(right=True, up=True)
+  3. InputState(down=True, precision=True)
+  4. InputState(left=True, right=True)
+  5. InputState() [neutral]
+
+dt sequence: [0.02, 0.02, 0.05, 0.02, 0.02]
+
+First snapshot:  {"seed": 101, "phase": "playing", "tick": 5, "elapsed": 0.13, "remaining": 59.87, "score": 0, "lives": 3, "player": [490.243, 507.257], "bullets": 0, "enemies": 0}
+
+Second snapshot: {"seed": 101, "phase": "playing", "tick": 5, "elapsed": 0.13, "remaining": 59.87, "score": 0, "lives": 3, "player": [490.243, 507.257], "bullets": 0, "enemies": 0}
+
+Equal: True
+
+Why equal replay does not mean every seed must have the same result:
+Determinism here only guarantees that a *given* seed, combined with a *given* fixed sequence of inputs and dt values, always drives step() through the same arithmetic in the same order -- so the two runs above matched because they replayed identical instructions against identical starting state. The seed's job is to fix the internal random.Random stream (state._rng) that later Lab 03/04 features (enemy spawn positions, spawn timing jitter, etc.) will draw from. A different seed initializes that stream to a different starting point, so any code path that consults that RNG will branch differently even under the exact same InputState/dt sequence -- this scenario never calls into the RNG at all (movement and boundary clamping are purely deterministic functions of position, speed, and dt), so it can't demonstrate what happens once random draws are involved. Reproducibility is a per-seed guarantee, not a claim that all seeds converge to one outcome; requiring every seed to produce the same result would defeat the purpose of seeding, which exists precisely to let different runs explore different, still-reproducible, random trajectories.
